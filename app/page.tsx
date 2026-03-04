@@ -1,65 +1,143 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
+import { FiBook, FiUsers, FiCalendar, FiCheckCircle } from 'react-icons/fi';
+
+interface HomeContent {
+  id: number;
+  section_key: string;
+  section_type: 'heading' | 'subheading' | 'text' | 'list_item' | 'image';
+  content: string;
+  order_index: number;
+  is_active: boolean;
+}
+
+export default function HomePage() {
+  const [homeContent, setHomeContent] = useState<HomeContent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+
+  useEffect(() => {
+    fetchHomeContent();
+  }, []);
+
+  const fetchHomeContent = async () => {
+    try {
+      const response = await fetch('/api/home-content');
+      if (response.ok) {
+        const data = await response.json();
+        setHomeContent(data);
+      }
+    } catch (error) {
+      console.error('Error fetching home content:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fallback static content
+  const staticContent = {
+    mainHeading: "Welcome to Tanzania Library and Information Association",
+    mainSubheading: "Empowering Knowledge, Connecting Communities",
+    membershipHeading: "Membership Benefits",
+    membershipItems: [
+      "Access Books - Borrow books online and offline with easy tracking.",
+      "Digital Resources - Access e-books, journals, and research materials 24/7.",
+      "Community Events - Join workshops, reading clubs, and library events."
+    ]
+  };
+
+  // Use database content if available, otherwise use static content
+  const mainHeading = homeContent.find(item => item.section_key === 'home_main_heading')?.content || staticContent.mainHeading;
+  const mainSubheading = homeContent.find(item => item.section_key === 'home_main_subheading')?.content || staticContent.mainSubheading;
+  const membershipHeading = homeContent.find(item => item.section_key === 'home_membership_heading')?.content || staticContent.membershipHeading;
+  const membershipItems = homeContent.filter(item => 
+    item.section_key.startsWith('home_membership_item') && item.is_active
+  ).map(item => item.content) || staticContent.membershipItems;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-green-500"></div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="min-h-screen bg-gray-50">
+      {/* Hero Section */}
+      <section className="bg-linear-to-r from-green-600 to-green-700 text-white py-20">
+        <div className="container mx-auto px-4">
+          <div className="text-center">
+            <h1 className="text-5xl font-bold mb-6">{mainHeading}</h1>
+            <p className="text-xl mb-8 text-green-100">{mainSubheading}</p>
+            <div className="flex justify-center space-x-4">
+              <button 
+                onClick={() => router.push('/auth/login')}
+                className="bg-white text-green-600 px-6 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+              >
+                Join TLA
+              </button>
+              <button 
+                onClick={() => router.push('/about')}
+                className="border-2 border-white text-white px-6 py-3 rounded-lg font-semibold hover:bg-white hover:text-green-600 transition-colors"
+              >
+                Learn More
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Membership Benefits Section */}
+      <section className="py-20">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-12">
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">{membershipHeading}</h2>
+            <div className="w-24 h-1 bg-green-600 mx-auto"></div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {membershipItems.map((item, index) => (
+              <div key={index} className="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
+                <div className="flex items-center mb-4">
+                  <div className="bg-green-100 p-3 rounded-full">
+                    {index === 0 && <FiBook className="h-6 w-6 text-green-600" />}
+                    {index === 1 && <FiBook className="h-6 w-6 text-green-600" />}
+                    {index === 2 && <FiCalendar className="h-6 w-6 text-green-600" />}
+                  </div>
+                  <h3 className="ml-4 text-xl font-semibold text-gray-900">
+                    {item.split(' - ')[0]}
+                  </h3>
+                </div>
+                <p className="text-gray-600 leading-relaxed">
+                  {item.split(' - ')[1]}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Call to Action Section */}
+      <section className="bg-green-600 py-16">
+        <div className="container mx-auto px-4 text-center">
+          <h2 className="text-3xl font-bold text-white mb-4">
+            Ready to Join Tanzania Library Association?
+          </h2>
+          <p className="text-green-100 mb-8 max-w-2xl mx-auto">
+            Become part of our professional community and access exclusive resources, networking opportunities, and professional development.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          <button 
+            onClick={() => router.push('/auth/register')}
+            className="bg-white text-green-600 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            Get Started Today
+          </button>
         </div>
-      </main>
+      </section>
     </div>
   );
 }
